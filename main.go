@@ -32,7 +32,7 @@ func main() {
 	var name string
 	fmt.Scan(&name)
 	fmt.Println("Привет, " + name + "! Я Slotter, веду твое расписание")
-	fmt.Println("Команды: add, book, cancel, move, list, free, exit")
+	fmt.Println("Команды: add, book, cancel, move, list, free, next, exit")
 
 	for {
 		var cmd string
@@ -59,6 +59,19 @@ func main() {
 				continue
 			}
 			fmt.Println("Записал на " + t + ": " + client)
+		case "next":
+			var t string
+			fmt.Scan(&t)
+			slot, err := s.Next(t)
+			if errors.Is(err, schedule.ErrNotFound) {
+				fmt.Println("После " + t + " свободных слотов нет")
+				continue
+			}
+			if err != nil {
+				report(err)
+				continue
+			}
+			fmt.Println("Ближайший свободный: " + slot)
 		case "cancel":
 			var t string
 			fmt.Scan(&t)
