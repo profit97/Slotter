@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"sync"
 )
 
 type Slot struct {
@@ -63,6 +64,7 @@ func checkTime(t string) error {
 }
 
 type Schedule struct {
+	mu    sync.Mutex
 	slots []Slot
 	store Storage
 }
@@ -82,6 +84,8 @@ func (s *Schedule) search(t string) (int, bool) {
 }
 
 func (s *Schedule) Next(t string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := checkTime(t); err != nil {
 		return "", err
 	}
@@ -95,6 +99,8 @@ func (s *Schedule) Next(t string) (string, error) {
 }
 
 func (s *Schedule) Add(t string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := checkTime(t); err != nil {
 		return err
 	}
@@ -107,6 +113,8 @@ func (s *Schedule) Add(t string) error {
 }
 
 func (s *Schedule) Book(t, client string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := checkTime(t); err != nil {
 		return err
 	}
@@ -122,6 +130,8 @@ func (s *Schedule) Book(t, client string) error {
 }
 
 func (s *Schedule) Cancel(t string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := checkTime(t); err != nil {
 		return "", err
 	}
@@ -137,6 +147,8 @@ func (s *Schedule) Cancel(t string) (string, error) {
 	return client, s.store.Save(s.slots)
 }
 func (s *Schedule) Move(from, to string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := checkTime(from); err != nil {
 		return "", err
 	}
@@ -163,10 +175,14 @@ func (s *Schedule) Move(from, to string) (string, error) {
 }
 
 func (s *Schedule) List() []Slot {
-	return s.slots
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.slots)
 }
 
 func (s *Schedule) Free() (int, int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	count := 0
 	for _, sl := range s.slots {
 		if sl.Client == "" {
@@ -177,6 +193,8 @@ func (s *Schedule) Free() (int, int) {
 }
 
 func (s *Schedule) Upcoming(now, within int) []Slot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var out []Slot
 	for _, sl := range s.slots {
 		left := minutes(sl.Time) - now
