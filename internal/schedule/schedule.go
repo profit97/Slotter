@@ -175,3 +175,14 @@ func (s *Schedule) Free() (int, int) {
 	}
 	return count, len(s.slots)
 }
+
+func (s *Schedule) Upcoming(now, within int) []Slot {
+	var out []Slot
+	for _, sl := range s.slots {
+		left := minutes(sl.Time) - now
+		if sl.Client != "" && left > 0 && left <= within {
+			out = append(out, sl)
+		}
+	}
+	return out
+}

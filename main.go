@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slotter/internal/schedule"
 	"strconv"
+	"time"
 )
 
 var messages = map[error]string{
@@ -38,11 +39,15 @@ func main() {
 	fmt.Println("Привет, " + name + "! Я Slotter, веду твое расписание")
 	fmt.Println("Команды: add, book, cancel, move, list, free, next, exit")
 
+	stop := make(chan struct{})
+	go remind(s, stop)
+
 	for {
 		var cmd string
 		fmt.Scan(&cmd)
 
 		if cmd == "exit" {
+			close(stop)
 			fmt.Println("До встречи, " + name)
 			break
 		}
@@ -115,6 +120,27 @@ func main() {
 			fmt.Println("Свободно: " + strconv.Itoa(free) + " из " + strconv.Itoa(total))
 		default:
 			fmt.Println("Нет такой команды: " + cmd)
+		}
+	}
+}
+
+func remind(s *schedule.Schedule, stop chan struct{}) {
+	sent := map[string]bool{}
+	ticker := time.NewTicker(10 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			now := time.Now()
+			for _, sl := range s.Upcoming(now.Hour()*60+now.Minute(), 30) {
+				key := sl.Time + " " + sl.Client
+				if !sent[key] {
+					sent[key] = true
+					fmt.Println("Напоминание: в " + sl.Time + " придет " + sl.Client)
+				}
+			}
 		}
 	}
 }
